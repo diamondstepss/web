@@ -296,7 +296,7 @@ export default function OrdersView() {
                   const isPickup = o.fulfillment_type === 'PICKUP'
                   const step = (isPickup ? NEXT_STEP_PICKUP : NEXT_STEP)[o.status as OrderStatus]
                   // Online money not yet credited by the payment webhook.
-                  const unpaid = o.payment_mode !== 'COD' && o.payment_status !== 'PAID' && o.status !== 'CANCELLED'
+                  const unpaid = o.payment_mode !== 'COD' && o.payment_status === 'PENDING' && o.status !== 'CANCELLED'
                   const cancellable = o.status === 'PENDING' || o.status === 'CONFIRMED' || o.status === 'PACKED'
                   return (
                     <tr key={o.id}>
@@ -391,7 +391,18 @@ export default function OrdersView() {
           </>
         )}
       </Panel>
-      {openOrder && <OrderDetailDrawer order={openOrder} onClose={() => setOpenId(null)} />}
+      {openOrder && (() => {
+        const st = ((openOrder.fulfillment_type === 'PICKUP' ? NEXT_STEP_PICKUP : NEXT_STEP)[openOrder.status as OrderStatus]) ?? null
+        return (
+          <OrderDetailDrawer
+            order={openOrder}
+            onClose={() => setOpenId(null)}
+            onChanged={reload}
+            nextStep={st ? { label: st.label, to: st.to } : null}
+            onAdvance={async (to) => { await updateOrderStatus(openOrder.id, to as OrderStatus); await reload() }}
+          />
+        )
+      })()}
     </div>
   )
 }

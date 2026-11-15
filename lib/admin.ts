@@ -68,6 +68,49 @@ export async function markOrderPaid(id: string, reference?: string): Promise<voi
   }
 }
 
+export type OrderEditAction =
+  | 'record_payment'
+  | 'refund'
+  | 'collect_cod'
+  | 'update_shipping'
+  | 'update_address'
+  | 'update_note'
+  | 'cancel'
+
+/** Any single-order edit from the detail panel; see /api/admin/order-edit. */
+export async function editOrder(
+  orderId: string,
+  action: OrderEditAction,
+  payload: Record<string, unknown> = {},
+): Promise<{ refundDue?: number }> {
+  const res = await fetch('/api/admin/order-edit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderId, action, ...payload }),
+  })
+  const data = (await res.json().catch(() => ({}))) as { error?: string; refundDue?: number }
+  if (!res.ok) throw new Error(data.error ?? 'Could not save that change.')
+  return data
+}
+
+export interface OrderEvent {
+  id: string
+  kind: string
+  message: string
+  actor: string | null
+  created_at: string
+}
+
+export async function fetchOrderEvents(orderId: string): Promise<OrderEvent[]> {
+  const { data, error } = await db()
+    .from('order_events')
+    .select('id, kind, message, actor, created_at')
+    .eq('order_id', orderId)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as OrderEvent[]
+}
+
 export interface BulkOrderStatusResult {
   updated: number
   failed: string[]
@@ -111,8 +154,9 @@ export function computeStats(orders: AdminOrder[]): AdminStats {
   startOfDay.setHours(0, 0, 0, 0)
 
   const todays = live.filter((o) => new Date(o.placed_at) >= startOfDay)
-  const revenueToday = todays.reduce((s, o) => s + Number(o.total ?? 0), 0)
-  const totalRevenue = live.reduce((s, o) => s + Number(o.total ?? 0), 0)
+  const net = (o: AdminOrder) => Number(o.total ?? 0) - Number(o.refunded_amount ?? 0)
+  const revenueToday = todays.reduce((s, o) => s + net(o), 0)
+  const totalRevenue = live.reduce((s, o) => s + net(o), 0)
 
   const mix = { prepaid: 0, cod: 0, partialCod: 0 }
   for (const o of live) {
@@ -135,7 +179,7 @@ export function computeStats(orders: AdminOrder[]): AdminStats {
         const t = new Date(o.placed_at)
         return t >= d && t < next
       })
-      .reduce((s, o) => s + Number(o.total ?? 0), 0)
+      .reduce((s, o) => s + net(o), 0)
     return { label: DAY_LABELS[d.getDay()], value }
   })
 

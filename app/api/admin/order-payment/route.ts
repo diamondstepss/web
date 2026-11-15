@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
+import { logOrderEvent } from '@/lib/server/orderEvents'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
   if (order.status === 'CANCELLED') {
     return NextResponse.json({ error: 'This order is cancelled.' }, { status: 409 })
   }
-  if (order.payment_mode === 'COD' || order.payment_status === 'PAID') {
+  if (order.payment_mode === 'COD' || order.payment_status !== 'PENDING') {
     return NextResponse.json({ error: 'Nothing to mark as paid on this order.' }, { status: 409 })
   }
 
@@ -66,11 +67,12 @@ export async function POST(req: NextRequest) {
       ...(order.status === 'PENDING' ? { status: 'CONFIRMED' } : {}),
     })
     .eq('id', orderId)
-    .neq('payment_status', 'PAID')
+    .eq('payment_status', 'PENDING')
   if (error) {
     console.error('[order-payment] update failed', error)
     return NextResponse.json({ error: 'could not update that order' }, { status: 502 })
   }
 
+  await logOrderEvent(admin, orderId, 'payment', `Marked paid — ₹${paidOnline.toLocaleString('en-IN')} recorded as received online${reference ? ` (ref ${reference})` : ''}`, user.email ?? 'admin')
   return NextResponse.json({ ok: true, amountPaidOnline: paidOnline })
 }

@@ -2,6 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { sendShippedEmail, sendDeliveredEmail, sendCancelledEmail } from '@/lib/email'
 import { restoreStock } from '@/lib/server/stock'
+import { logOrderEvent } from '@/lib/server/orderEvents'
 
 export const ORDER_STATUSES = ['CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED'] as const
 export type OrderStatusValue = (typeof ORDER_STATUSES)[number]
@@ -30,7 +31,7 @@ export async function applyOrderStatus(
       .select('payment_mode, payment_status')
       .eq('id', orderId)
       .maybeSingle()
-    if (pay && pay.payment_mode !== 'COD' && pay.payment_status !== 'PAID') {
+    if (pay && pay.payment_mode !== 'COD' && pay.payment_status === 'PENDING') {
       return { updated: false, emailed: false, reason: 'unpaid' }
     }
   }
@@ -47,6 +48,7 @@ export async function applyOrderStatus(
     .maybeSingle()
   if (updateError) throw updateError
   if (!updated) return { updated: false, emailed: false }
+  if (status !== 'CANCELLED') await logOrderEvent(admin, orderId, 'status', `Status changed to ${status.replace(/_/g, ' ').toLowerCase()}`)
 
   // Stock was reserved at checkout and never given back on cancellation —
   // only reachable pre-shipment (the admin UI only offers Cancel for

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { pushOrder } from '@/lib/server/shiprocket'
 import { sendOrderConfirmation } from '@/lib/email'
+import { logOrderEvent } from '@/lib/server/orderEvents'
 
 // Webhooks must never be cached or statically analysed.
 export const dynamic = 'force-dynamic'
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest) {
       .maybeSingle()
 
     if (!existing) return NextResponse.json({ error: 'unknown order' }, { status: 404 })
-    if (existing.payment_status === 'PAID') return NextResponse.json({ received: true })
+    if (existing.payment_status !== 'PENDING') return NextResponse.json({ received: true })
 
     const orderNumber = existing.order_number
 
@@ -94,6 +95,7 @@ export async function POST(req: NextRequest) {
     await admin.from('orders').update({ amount_paid_online: paidNow, gateway_payment_id: paymentId || null }).eq('id', existing.id)
 
     console.info('[instamojo] order paid', { orderNumber, paymentId, paidNow })
+    await logOrderEvent(admin, existing.id, 'payment', `Payment of ₹${paidNow.toLocaleString('en-IN')} received via Instamojo${paymentId ? ` (${paymentId})` : ''}`, 'instamojo')
     if (wasCancelled) return NextResponse.json({ received: true })
 
     // ── Fulfilment ──────────────────────────────────────────────────────────

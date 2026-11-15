@@ -85,6 +85,14 @@ export interface Order {
   awb: string | null
   gateway_payment_request_id?: string | null
   gateway_payment_id?: string | null
+  refunded_amount?: number | null
+  refunded_at?: string | null
+  refund_reference?: string | null
+  refund_reason?: string | null
+  cod_collected?: number | null
+  cod_collected_at?: string | null
+  admin_note?: string | null
+  cancel_reason?: string | null
   placed_at: string
   order_items: OrderItem[]
   /** A delivery address for DELIVERY orders, or just {name, phone} for PICKUP. */
