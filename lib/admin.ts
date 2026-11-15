@@ -92,7 +92,7 @@ const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 /** Derived in the browser from the order list — no extra round trips. */
 export function computeStats(orders: AdminOrder[]): AdminStats {
-  const live = orders.filter((o) => o.status !== 'CANCELLED')
+  const live = orders.filter((o) => o.status !== 'CANCELLED' && o.status !== 'PENDING')
 
   const startOfDay = new Date()
   startOfDay.setHours(0, 0, 0, 0)

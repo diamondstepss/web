@@ -20,6 +20,7 @@ export interface Product {
 }
 
 export type OrderStatus =
+  | 'PENDING'
   | 'CONFIRMED'
   | 'PACKED'
   | 'SHIPPED'
@@ -112,6 +113,7 @@ export const ORDER_STEPS: OrderStatus[] = [
 export const ORDER_STEPS_PICKUP: OrderStatus[] = ['CONFIRMED', 'PACKED', 'DELIVERED']
 
 export const STEP_LABELS: Record<string, string> = {
+  PENDING: 'Awaiting payment',
   CONFIRMED: 'Ordered',
   PACKED: 'Packed',
   SHIPPED: 'Shipped',
@@ -120,6 +122,7 @@ export const STEP_LABELS: Record<string, string> = {
 }
 
 export const STEP_LABELS_PICKUP: Record<string, string> = {
+  PENDING: 'Awaiting payment',
   CONFIRMED: 'Ordered',
   PACKED: 'Ready for pickup',
   DELIVERED: 'Picked up',

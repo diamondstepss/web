@@ -114,7 +114,9 @@ export async function POST(req: NextRequest) {
       .insert({
         user_id: user.id,
         order_number: orderNumber,
-        status: 'CONFIRMED',
+        // Anything owed online stays PENDING until the payment webhook credits
+        // it; only orders with nothing to pay online are confirmed up front.
+        status: priced.amountPaidOnline > 0 ? 'PENDING' : 'CONFIRMED',
         payment_mode: mode,
         payment_status: 'PENDING',
         fulfillment_type: fulfillmentType,
@@ -161,7 +163,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Money owed online → hand back an Instamojo payment URL for the browser
-    // to redirect to. A failure here must not leave a confirmed-but-unpaid
+    // to redirect to. A failure here must not leave an unpaid
     // order behind, so it rolls back the order and reserved stock instead of
     // silently succeeding.
     let paymentUrl: string | null = null

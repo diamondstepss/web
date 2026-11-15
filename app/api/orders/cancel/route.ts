@@ -6,7 +6,7 @@ import { restoreStock } from '@/lib/server/stock'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-const CANCELLABLE = ['CONFIRMED', 'PACKED']
+const CANCELLABLE = ['PENDING', 'CONFIRMED', 'PACKED']
 
 /**
  * Customer-initiated cancellation — from "My account" for any order that
@@ -41,9 +41,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing order.' }, { status: 400 })
   }
 
-  // RLS ("own orders") already scopes this to the caller, but user_id is
-  // filtered explicitly too so the intent reads correctly regardless.
-  let query = supabase.from('orders').update({ status: 'CANCELLED' }).eq('user_id', user.id).in('status', CANCELLABLE)
+  // Customers have read-only access to orders in the database, so the write
+  // goes through the service role. user_id is filtered explicitly — that is
+  // the only thing scoping this to the caller's own orders.
+  const admin = createAdminClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false } },
+  )
+  let query = admin.from('orders').update({ status: 'CANCELLED' }).eq('user_id', user.id).in('status', CANCELLABLE)
   query = orderId ? query.eq('id', orderId) : query.eq('order_number', orderNumber as string)
   const { data: cancelled, error } = await query.select('id').maybeSingle()
 
@@ -58,13 +64,8 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  // Service role: increment_stock is revoked from authenticated/anon so two
-  // customers reserving the last pair at once can't both succeed.
-  const admin = createAdminClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false } },
-  )
+  // increment_stock is revoked from authenticated/anon, so stock is restored
+  // with the same service-role client.
   const { data: items } = await admin
     .from('order_items')
     .select('product_id, size, qty')

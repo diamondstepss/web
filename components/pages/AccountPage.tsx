@@ -55,6 +55,7 @@ import {
 type Tab = 'orders' | 'addresses' | 'wishlist' | 'profile'
 
 const STATUS_META: Record<string, { label: string; color: string; icon: typeof CheckCircle2 }> = {
+  PENDING: { label: 'Awaiting payment', color: 'var(--warning)', icon: Package },
   CONFIRMED: { label: 'Confirmed', color: '#8b8b8b', icon: Package },
   PACKED: { label: 'Packed', color: '#8b8b8b', icon: Package },
   SHIPPED: { label: 'Shipped', color: '#3b82f6', icon: Truck },
@@ -652,7 +653,7 @@ function OrderCard({
               <RotateCcw size={13} /> Return
             </Link>
           )}
-          {['CONFIRMED', 'PACKED'].includes(o.status) && (
+          {['PENDING', 'CONFIRMED', 'PACKED'].includes(o.status) && (
             <button
               onClick={onCancel}
               className="px-5 py-2.5 text-[11px] font-black uppercase tracking-widest"

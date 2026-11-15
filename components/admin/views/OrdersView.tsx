@@ -39,6 +39,7 @@ const NEXT_STEP_PICKUP: Partial<Record<OrderStatus, { to: OrderStatus; label: st
 }
 
 const STATUS_TONE: Record<string, string> = {
+  PENDING: 'adm-badge-bad',
   DELIVERED: 'adm-badge-ok',
   SHIPPED: 'adm-badge-acc',
   PACKED: 'adm-badge-acc',
@@ -52,7 +53,7 @@ const PAY_TONE: Record<string, string> = {
   PARTIAL_COD: 'adm-badge-acc',
 }
 
-const FILTERS = ['ALL', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED'] as const
+const FILTERS = ['ALL', 'PENDING', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED'] as const
 
 export default function OrdersView() {
   const { orders, loading, error, reload } = useAdminOrders()
@@ -195,7 +196,7 @@ export default function OrdersView() {
                 : { height: 30, padding: '0 12px', color: 'var(--adm-text-2)', border: '1px solid var(--adm-line)' }
             }
           >
-            {f === 'ALL' ? 'All' : f.replace(/_/g, ' ')}
+            {f === 'ALL' ? 'All' : f === 'PENDING' ? 'Awaiting payment' : f.replace(/_/g, ' ')}
             <span className="adm-num opacity-60">{countFor(f)}</span>
           </button>
         ))}
@@ -276,7 +277,7 @@ export default function OrdersView() {
                   const step = (isPickup ? NEXT_STEP_PICKUP : NEXT_STEP)[o.status as OrderStatus]
                   // Online money not yet credited by the payment webhook.
                   const unpaid = o.payment_mode !== 'COD' && o.payment_status !== 'PAID' && o.status !== 'CANCELLED'
-                  const cancellable = o.status === 'CONFIRMED' || o.status === 'PACKED'
+                  const cancellable = o.status === 'PENDING' || o.status === 'CONFIRMED' || o.status === 'PACKED'
                   return (
                     <tr key={o.id}>
                       <td>
@@ -317,7 +318,7 @@ export default function OrdersView() {
                       <td>
                         <div className="flex flex-col items-start gap-1">
                           <span className={`adm-badge ${STATUS_TONE[o.status] ?? 'adm-badge-mute'}`}>
-                            {isPickup ? (STEP_LABELS_PICKUP[o.status] ?? o.status.replace(/_/g, ' ')) : o.status.replace(/_/g, ' ')}
+                            {o.status === 'PENDING' ? 'Awaiting payment' : isPickup ? (STEP_LABELS_PICKUP[o.status] ?? o.status.replace(/_/g, ' ')) : o.status.replace(/_/g, ' ')}
                           </span>
                           {unpaid && (
                             <span className="adm-badge adm-badge-bad" title="Payment not received — do not ship">
@@ -338,7 +339,7 @@ export default function OrdersView() {
                               Cancel
                             </button>
                           )}
-                          {step && unpaid && (
+                          {unpaid && (
                             <span className="text-[11px] self-center" style={{ color: 'var(--adm-bad)' }}>
                               Awaiting payment
                             </span>

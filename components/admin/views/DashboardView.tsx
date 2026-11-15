@@ -19,6 +19,7 @@ const STATUS_TONE: Record<string, string> = {
   DELIVERED: 'adm-badge-ok',
   SHIPPED: 'adm-badge-acc',
   PACKED: 'adm-badge-acc',
+  PENDING: 'adm-badge-bad',
   CONFIRMED: 'adm-badge-warn',
   CANCELLED: 'adm-badge-bad',
 }

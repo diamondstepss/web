@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
     // Idempotent: replaying the same webhook must not double-apply anything.
     const { data: existing } = await admin
       .from('orders')
-      .select('id, order_number, payment_status')
+      .select('id, order_number, payment_status, status')
       .eq('gateway_payment_request_id', paymentRequestId)
       .maybeSingle()
 
@@ -73,9 +73,15 @@ export async function POST(req: NextRequest) {
 
     const orderNumber = existing.order_number
 
+    // A payment that lands after the customer already cancelled is recorded
+    // but does not revive the order (its stock has been released) — it needs a
+    // refund, so it is logged loudly.
+    const wasCancelled = existing.status === 'CANCELLED'
+    if (wasCancelled) console.error('[instamojo] payment received for a CANCELLED order — refund needed', { orderNumber })
+
     const { error } = await admin
       .from('orders')
-      .update({ payment_status: 'PAID', status: 'CONFIRMED' })
+      .update(wasCancelled ? { payment_status: 'PAID' } : { payment_status: 'PAID', status: 'CONFIRMED' })
       .eq('id', existing.id)
 
     if (error) {
@@ -88,6 +94,7 @@ export async function POST(req: NextRequest) {
     await admin.from('orders').update({ amount_paid_online: paidNow, gateway_payment_id: paymentId || null }).eq('id', existing.id)
 
     console.info('[instamojo] order paid', { orderNumber, paymentId, paidNow })
+    if (wasCancelled) return NextResponse.json({ received: true })
 
     // ── Fulfilment ──────────────────────────────────────────────────────────
     const { data: order } = await admin
