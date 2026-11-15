@@ -136,8 +136,12 @@ export default function OrderDetailDrawer({ order: o, onClose, onChanged, nextSt
   }, [o.id])
 
   useEffect(() => {
-    void loadEvents()
-  }, [loadEvents])
+    let alive = true
+    fetchOrderEvents(o.id).then((e) => alive && setEvents(e)).catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [o.id])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
