@@ -55,6 +55,19 @@ export async function updateOrderStatus(id: string, status: OrderStatus): Promis
   }
 }
 
+/** Records a payment collected outside the gateway; see /api/admin/order-payment. */
+export async function markOrderPaid(id: string, reference?: string): Promise<void> {
+  const res = await fetch('/api/admin/order-payment', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderId: id, reference }),
+  })
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new Error(data.error ?? 'Could not mark that order as paid.')
+  }
+}
+
 export interface BulkOrderStatusResult {
   updated: number
   failed: string[]

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Inbox, Search , MoveHorizontal } from 'lucide-react'
-import { updateOrderStatus, bulkUpdateOrderStatus } from '@/lib/admin'
+import { updateOrderStatus, bulkUpdateOrderStatus, markOrderPaid } from '@/lib/admin'
 import { STEP_LABELS_PICKUP, type OrderStatus } from '@/lib/types'
 import OrderDetailDrawer from '@/components/admin/OrderDetailDrawer'
 import { useConfirm } from '@/components/ConfirmDialog'
@@ -75,6 +75,26 @@ export default function OrdersView() {
       await reload()
     } catch (e) {
       setActionError(e instanceof Error ? e.message : 'Could not update that order.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const markPaid = async (id: string, orderNumber: string, amount: number) => {
+    const ok = await confirm({
+      title: 'Mark this order as paid?',
+      message: `Order ${orderNumber}: record ${inr(amount)} as received online. Only do this if you have actually received the money — the order can then be packed and shipped.`,
+      confirmLabel: 'Mark as paid',
+      cancelLabel: 'Not yet',
+    })
+    if (!ok) return
+    setBusy(id)
+    setActionError(null)
+    try {
+      await markOrderPaid(id)
+      await reload()
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Could not mark that order as paid.')
     } finally {
       setBusy(null)
     }
@@ -340,9 +360,15 @@ export default function OrdersView() {
                             </button>
                           )}
                           {unpaid && (
-                            <span className="text-[11px] self-center" style={{ color: 'var(--adm-bad)' }}>
-                              Awaiting payment
-                            </span>
+                            <button
+                              onClick={() => markPaid(o.id, o.order_number, Number(o.total) - due)}
+                              disabled={busy === o.id}
+                              className="adm-btn adm-btn-primary"
+                              style={{ height: 28, padding: '0 11px' }}
+                              title="Record a payment you received outside the payment gateway"
+                            >
+                              {busy === o.id ? 'Saving…' : 'Mark paid'}
+                            </button>
                           )}
                           {step && !unpaid && (
                             <button
