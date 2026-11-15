@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
 
     // Record what was actually received. This is the only place money is
     // marked as paid — checkout always inserts 0.
-    await admin.from('orders').update({ amount_paid_online: paidNow }).eq('id', existing.id)
+    await admin.from('orders').update({ amount_paid_online: paidNow, gateway_payment_id: paymentId || null }).eq('id', existing.id)
 
     console.info('[instamojo] order paid', { orderNumber, paymentId, paidNow })
 

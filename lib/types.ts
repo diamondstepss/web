@@ -82,6 +82,8 @@ export interface Order {
   amount_due_on_delivery: number
   courier: string | null
   awb: string | null
+  gateway_payment_request_id?: string | null
+  gateway_payment_id?: string | null
   placed_at: string
   order_items: OrderItem[]
   /** A delivery address for DELIVERY orders, or just {name, phone} for PICKUP. */

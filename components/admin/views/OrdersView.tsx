@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Inbox, Search , MoveHorizontal } from 'lucide-react'
 import { updateOrderStatus, bulkUpdateOrderStatus } from '@/lib/admin'
 import { STEP_LABELS_PICKUP, type OrderStatus } from '@/lib/types'
+import OrderDetailDrawer from '@/components/admin/OrderDetailDrawer'
 import { useConfirm } from '@/components/ConfirmDialog'
 import {
   inr,
@@ -61,6 +62,8 @@ export default function OrdersView() {
   const [q, setQ] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const openOrder = orders.find((o) => o.id === openId) ?? null
   const confirm = useConfirm()
 
   const advance = async (id: string, next: OrderStatus) => {
@@ -283,7 +286,13 @@ export default function OrdersView() {
                         />
                       </td>
                       <td className="font-mono font-semibold adm-num" style={{ color: 'var(--adm-accent)' }}>
-                        {o.order_number}
+                        <button
+                          onClick={() => setOpenId(o.id)}
+                          className="font-mono font-semibold underline-offset-2 hover:underline"
+                          title="View payment and order details"
+                        >
+                          {o.order_number}
+                        </button>
                       </td>
                       <td style={{ color: 'var(--adm-text)' }}>{o.customer_name || o.customer_email || '—'}</td>
                       <td className="adm-num whitespace-nowrap">
@@ -341,6 +350,7 @@ export default function OrdersView() {
           </>
         )}
       </Panel>
+      {openOrder && <OrderDetailDrawer order={openOrder} onClose={() => setOpenId(null)} />}
     </div>
   )
 }
