@@ -56,7 +56,13 @@ export async function POST(req: NextRequest) {
   )
 
   try {
-    const { emailed } = await applyOrderStatus(admin, orderId, status)
+    const { emailed, reason } = await applyOrderStatus(admin, orderId, status)
+    if (reason === 'unpaid') {
+      return NextResponse.json(
+        { error: 'This order has not been paid yet, so it cannot be packed or shipped.' },
+        { status: 409 },
+      )
+    }
     return NextResponse.json({ ok: true, status, emailed })
   } catch (e) {
     console.error('[order-status] update failed', e)

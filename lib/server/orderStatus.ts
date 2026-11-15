@@ -19,7 +19,22 @@ export async function applyOrderStatus(
   admin: SupabaseClient,
   orderId: string,
   status: OrderStatusValue,
-): Promise<{ updated: boolean; emailed: boolean }> {
+): Promise<{ updated: boolean; emailed: boolean; reason?: 'unpaid' }> {
+  // Checkout creates every order as CONFIRMED before any money moves, so the
+  // status alone says nothing about payment. Anything online (prepaid, or the
+  // online part of a partial COD) must be credited by the webhook before the
+  // order can be packed, shipped or delivered. Cancelling is always allowed.
+  if (status !== 'CANCELLED' && status !== 'CONFIRMED') {
+    const { data: pay } = await admin
+      .from('orders')
+      .select('payment_mode, payment_status')
+      .eq('id', orderId)
+      .maybeSingle()
+    if (pay && pay.payment_mode !== 'COD' && pay.payment_status !== 'PAID') {
+      return { updated: false, emailed: false, reason: 'unpaid' }
+    }
+  }
+
   // Excluding an order that's already CANCELLED keeps a repeat call (a
   // double-click, or the same order caught in a bulk selection twice) from
   // restoring stock a second time below.

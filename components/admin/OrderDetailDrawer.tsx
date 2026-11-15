@@ -66,7 +66,7 @@ export default function OrderDetailDrawer({ order, onClose }: { order: AdminOrde
 
         <Section title="Payment">
           <Row label="Method" value={PAY_LABEL[o.payment_mode] ?? o.payment_mode} />
-          <Row label="Payment status" value={o.payment_status} strong tone={o.payment_status === 'PAID' ? 'var(--adm-ok)' : 'var(--adm-warn)'} />
+          <Row label="Payment status" value={o.payment_status} strong tone={o.payment_status === 'PAID' ? 'var(--adm-ok)' : 'var(--adm-bad)'} />
           <Row label="Paid online" value={inr(paid)} />
           <Row label="Due on delivery" value={due > 0 ? inr(due) : '—'} tone={due > 0 ? 'var(--adm-warn)' : undefined} />
           <Row label="Payment ID" value={o.gateway_payment_id ?? '—'} />

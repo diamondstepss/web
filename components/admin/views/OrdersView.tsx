@@ -141,7 +141,7 @@ export default function OrdersView() {
       const { updated, failed } = await bulkUpdateOrderStatus([...selected], status)
       if (failed.length) {
         setActionError(
-          `Updated ${updated} order${updated === 1 ? '' : 's'} — ${failed.length} couldn't be changed (already at that status, shipped, or cancelled).`,
+          `Updated ${updated} order${updated === 1 ? '' : 's'} — ${failed.length} couldn't be changed (already at that status, cancelled, or still awaiting payment).`,
         )
       }
       setSelected(new Set())
@@ -274,6 +274,8 @@ export default function OrdersView() {
                   const due = Number(o.amount_due_on_delivery ?? 0)
                   const isPickup = o.fulfillment_type === 'PICKUP'
                   const step = (isPickup ? NEXT_STEP_PICKUP : NEXT_STEP)[o.status as OrderStatus]
+                  // Online money not yet credited by the payment webhook.
+                  const unpaid = o.payment_mode !== 'COD' && o.payment_status !== 'PAID' && o.status !== 'CANCELLED'
                   const cancellable = o.status === 'CONFIRMED' || o.status === 'PACKED'
                   return (
                     <tr key={o.id}>
@@ -313,9 +315,16 @@ export default function OrdersView() {
                         {due > 0 ? inr(due) : '—'}
                       </td>
                       <td>
-                        <span className={`adm-badge ${STATUS_TONE[o.status] ?? 'adm-badge-mute'}`}>
-                          {isPickup ? (STEP_LABELS_PICKUP[o.status] ?? o.status.replace(/_/g, ' ')) : o.status.replace(/_/g, ' ')}
-                        </span>
+                        <div className="flex flex-col items-start gap-1">
+                          <span className={`adm-badge ${STATUS_TONE[o.status] ?? 'adm-badge-mute'}`}>
+                            {isPickup ? (STEP_LABELS_PICKUP[o.status] ?? o.status.replace(/_/g, ' ')) : o.status.replace(/_/g, ' ')}
+                          </span>
+                          {unpaid && (
+                            <span className="adm-badge adm-badge-bad" title="Payment not received — do not ship">
+                              Unpaid
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="text-right">
                         <div className="flex gap-1.5 justify-end">
@@ -329,7 +338,12 @@ export default function OrdersView() {
                               Cancel
                             </button>
                           )}
-                          {step && (
+                          {step && unpaid && (
+                            <span className="text-[11px] self-center" style={{ color: 'var(--adm-bad)' }}>
+                              Awaiting payment
+                            </span>
+                          )}
+                          {step && !unpaid && (
                             <button
                               onClick={() => advance(o.id, step.to)}
                               disabled={busy === o.id}
