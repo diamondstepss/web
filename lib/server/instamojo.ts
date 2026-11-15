@@ -88,3 +88,29 @@ export async function createPaymentRequest(
     longurl: data.payment_request.longurl,
   }
 }
+
+/**
+ * Whether Instamojo has actually credited a payment against this request.
+ * Returns null when it can't be determined (credentials missing, network or API
+ * error) — callers must treat that as "might be paid", never as "unpaid".
+ */
+export async function hasCreditedPayment(paymentRequestId: string): Promise<boolean | null> {
+  if (!isInstamojoConfigured) return null
+  try {
+    const res = await fetch(`${baseUrl()}/payment-requests/${encodeURIComponent(paymentRequestId)}/`, {
+      headers: {
+        'X-Api-Key': process.env.INSTAMOJO_API_KEY!,
+        'X-Auth-Token': process.env.INSTAMOJO_AUTH_TOKEN!,
+      },
+      cache: 'no-store',
+    })
+    const data = (await res.json()) as {
+      success?: boolean
+      payment_request?: { payments?: { status?: string }[] }
+    }
+    if (!res.ok || !data.success || !data.payment_request) return null
+    return (data.payment_request.payments ?? []).some((p) => p.status === 'Credit')
+  } catch {
+    return null
+  }
+}
