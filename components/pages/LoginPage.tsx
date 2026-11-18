@@ -12,7 +12,9 @@ import { GoogleGIcon, FacebookIcon } from '@/components/SocialIcons'
 import { SITE } from '@/data/site'
 import { DEFAULT_SETTINGS, type StoreSettings } from '@/lib/settings'
 
-const OTP_LENGTH = 6
+// Must match Supabase → Authentication → Providers → Email → "OTP length" —
+// the project sends 8-digit codes, so the boxes (and the paste handler) take 8.
+const OTP_LENGTH = 8
 const RESEND_SECONDS = 30
 
 export function LoginPage({ settings = DEFAULT_SETTINGS }: { settings?: StoreSettings }) {
@@ -490,7 +492,7 @@ export function LoginPage({ settings = DEFAULT_SETTINGS }: { settings?: StoreSet
                   style={{ ...field, borderColor: email ? 'var(--accent)' : 'transparent' }}
                 />
                 <p className="mt-2 text-xs" style={{ color: 'var(--text-muted)' }}>
-                  We&apos;ll send a 6-digit code — no password needed.
+                  We&apos;ll send an 8-digit code — no password needed.
                 </p>
               </div>
 
@@ -532,7 +534,7 @@ export function LoginPage({ settings = DEFAULT_SETTINGS }: { settings?: StoreSet
                 </span>
               </p>
 
-              {/* flex-1 + max width so six boxes always fit, even at 360px */}
+              {/* flex-1 + max width so eight boxes always fit, even at 360px */}
               <div className="flex gap-1.5 sm:gap-2">
                 {digits.map((d, i) => (
                   <input
@@ -552,7 +554,7 @@ export function LoginPage({ settings = DEFAULT_SETTINGS }: { settings?: StoreSet
                     className="flex-1 min-w-0 text-center font-black outline-none"
                     style={{
                       ...field,
-                      maxWidth: 56,
+                      maxWidth: 48,
                       height: 58,
                       fontSize: 22,
                       fontFamily: 'var(--font-outfit)',
