@@ -40,7 +40,7 @@ export async function getReviews(limit = 50): Promise<Review[]> {
       `${REST}/reviews?select=*&is_published=eq.true&order=position.asc,published_at.desc&limit=${limit}`,
       {
         headers: { apikey: KEY, Authorization: `Bearer ${KEY}` },
-        next: { revalidate: 300, tags: ['reviews'] },
+        next: { revalidate: 6 * 60 * 60, tags: ['reviews'] },
       },
     )
     if (!res.ok) {

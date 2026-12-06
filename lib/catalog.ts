@@ -88,10 +88,15 @@ const KEY =
 
 /**
  * Plain fetch rather than supabase-js so Next can cache and revalidate it.
- * `revalidate: 60` keeps catalog pages static but never more than a minute
- * stale — an admin edit shows up without a rebuild.
+ * Catalog pages stay static between refreshes. Admin edits purge them at once
+ * through /api/revalidate, and orders refresh the pages of the products they
+ * touch (lib/server/stock.ts), so the timer is only a safety net. It is long
+ * on purpose: on Cloudflare every regeneration is a KV write, and the free
+ * plan allows 1,000 writes a day — a 60s timer would use that up in minutes.
  */
-export async function rest<T>(path: string, revalidate = 60): Promise<T[]> {
+export const CATALOG_REVALIDATE_SECONDS = 6 * 60 * 60
+
+export async function rest<T>(path: string, revalidate = CATALOG_REVALIDATE_SECONDS): Promise<T[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !KEY) return []
   try {
     const res = await fetch(`${REST}/${path}`, {

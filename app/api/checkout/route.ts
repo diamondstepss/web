@@ -9,7 +9,7 @@ import {
   type FulfillmentType,
 } from '@/lib/server/pricing'
 import { createPaymentRequest, isInstamojoConfigured } from '@/lib/server/instamojo'
-import { restoreStock } from '@/lib/server/stock'
+import { restoreStock, revalidateProductPages } from '@/lib/server/stock'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -157,6 +157,8 @@ export async function POST(req: NextRequest) {
         await admin.rpc('decrement_stock', { p_slug: l.product_id, p_qty: l.qty })
       }
     }
+
+    revalidateProductPages(priced.lines.map((l) => l.product_id))
 
     if (priced.couponCode) {
       await admin.rpc('increment_coupon_use', { p_code: priced.couponCode })

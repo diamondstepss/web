@@ -72,7 +72,7 @@ export async function getStoreSettings(): Promise<StoreSettings> {
   try {
     const res = await fetch(`${REST}/store_settings?select=*&limit=1`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}` },
-      next: { revalidate: 60, tags: ['settings', 'catalog'] },
+      next: { revalidate: 6 * 60 * 60, tags: ['settings', 'catalog'] },
     })
     if (!res.ok) {
       console.error('[settings]', res.status, await res.text())
