@@ -73,11 +73,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Everything except static assets and image files — those never need a
-     * session refresh and running middleware on them wastes edge invocations.
-     */
-    '/((?!_next/static|_next/image|favicon.ico|brand/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
-  ],
+  // Only the routes that actually need a session check. Running this on every
+  // public page (home, shop, product…) added a cold Node-middleware hop to each
+  // request for nothing: public pages don't depend on who is signed in, and the
+  // API routes that do (checkout, cancel, admin) verify the user themselves.
+  matcher: ['/admin/:path*', '/my-account/:path*', '/wishlist/:path*', '/checkout/:path*', '/login', '/auth/:path*'],
 }
