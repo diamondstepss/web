@@ -94,7 +94,7 @@ const KEY =
  * on purpose: on Cloudflare every regeneration is a KV write, and the free
  * plan allows 1,000 writes a day — a 60s timer would use that up in minutes.
  */
-export const CATALOG_REVALIDATE_SECONDS = 6 * 60 * 60
+export const CATALOG_REVALIDATE_SECONDS = 24 * 60 * 60
 
 export async function rest<T>(path: string, revalidate = CATALOG_REVALIDATE_SECONDS): Promise<T[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !KEY) return []
