@@ -10,5 +10,5 @@
   "d1_databases": [
     { "binding": "NEXT_TAG_CACHE_D1", "database_name": "diamondstepss-tag-cache", "database_id": "9585a98d-d807-47d3-8583-cd15f76dbedb" }
   ],
-  "triggers": { "crons": ["0 3 * * *"] }
+  "triggers": { "crons": [] }
 }
